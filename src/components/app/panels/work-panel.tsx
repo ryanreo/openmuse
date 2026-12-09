@@ -56,8 +56,8 @@ export function WorkPanel({ detail, conversation }: { detail: TopicDetail; conve
   return (
     <section className="space-y-3 p-4" aria-labelledby="work-heading">
       <div className="flex items-center justify-between gap-2">
-        <h2 id="work-heading" className="text-sm font-semibold">
-          Work
+        <h2 id="work-heading" className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          Cloud Computer
         </h2>
         <StatusBadge tone={tone} label={running ? "Working" : undefined} />
       </div>

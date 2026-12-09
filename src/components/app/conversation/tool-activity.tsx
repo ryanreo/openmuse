@@ -69,10 +69,10 @@ export function ToolActivity({ calls, running, now }: { calls: readonly ToolCall
   const total = duration(first?.startedAt, running ? undefined : last?.endedAt, now);
   const failed = calls.filter((call) => call.status === "failed").length;
   return (
-    <div className="mb-2 rounded-md border bg-panel/60">
+    <div className="mb-2.5 overflow-hidden rounded-xl border border-border/70 bg-card/70">
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-xs text-muted-foreground hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-ring"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-panel-2 focus-visible:outline-2 focus-visible:outline-ring"
         onClick={() => setOpen(!expanded)}
         aria-expanded={expanded}
       >

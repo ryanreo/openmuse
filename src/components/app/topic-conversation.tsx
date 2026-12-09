@@ -21,7 +21,7 @@ export function TopicConversation({ id }: { id: string }) {
     return (
       <ConversationFrame
         title={<Skeleton className="h-4 w-40" />}
-        panelTitle="Notes and work"
+        panelTitle="Studio · Notes & Computer"
         panel={
           <div className="space-y-3 p-4">
             <Skeleton className="h-4 w-24" />
@@ -93,7 +93,7 @@ function TopicBody({ detail }: { detail: TopicDetail }) {
     <ConversationFrame
       title={detail.topic.title}
       status={<StatusBadge tone={tone} className="hidden sm:inline-flex" />}
-      panelTitle="Notes and work"
+      panelTitle="Studio · Notes & Computer"
       panel={
         <div>
           <NotesEditor detail={detail} now={conversation.now} />

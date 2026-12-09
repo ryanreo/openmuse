@@ -3,9 +3,10 @@
 // Rename and archive live in a context menu. Nothing here creates topics:
 // the assistant does.
 import { Link, useLocation } from "@tanstack/react-router";
-import { ArchiveIcon, ArchiveRestoreIcon, ChevronRightIcon, MessageSquareIcon, PencilIcon } from "lucide-react";
+import { ArchiveIcon, ArchiveRestoreIcon, ChevronRightIcon, PencilIcon, SearchIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { toast } from "sonner";
+import { BotAvatar, GrokMark } from "@/components/app/grok-mark";
 import { useOwner } from "@/components/app/owner-context";
 import { StatusDot, TONE_LABEL, topicTone } from "@/components/app/topic-status";
 import { Button } from "@/components/ui/button";
@@ -59,13 +60,38 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" aria-label="Conversations">
-      <SidebarHeader className="h-12 justify-center border-b">
+      <SidebarHeader className="gap-2 border-b border-sidebar-border/80 px-2.5 py-2.5">
+        <div className="flex items-center justify-between gap-2 px-1 group-data-[collapsible=icon]:justify-center">
+          <Link to="/" className="flex items-center gap-2 text-sm font-semibold tracking-tight" onClick={close}>
+            <GrokMark className="size-4 text-foreground" />
+            <span className="group-data-[collapsible=icon]:hidden">OpenMuse</span>
+          </Link>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
+            className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-background/60 px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground group-data-[collapsible=icon]:hidden"
+            title="Jump to bot or conversation (⌘K)"
+            aria-label="Search bots and conversations"
+          >
+            <SearchIcon className="size-3" aria-hidden />
+            <span className="font-mono text-[10px]">⌘K</span>
+          </button>
+        </div>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild isActive={location.pathname === "/"} tooltip="Main conversation" onClick={close}>
+            <SidebarMenuButton
+              asChild
+              isActive={location.pathname === "/"}
+              tooltip="Primary Bot · Main conversation"
+              className="h-auto py-1.5"
+              onClick={close}
+            >
               <Link to="/">
-                <MessageSquareIcon />
-                <span className="font-medium">Main conversation</span>
+                <BotAvatar seed="primary" label="OpenMuse" primary />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5 group-data-[collapsible=icon]:hidden">
+                  <span className="truncate font-medium">Primary Bot</span>
+                  <span className="truncate text-[11px] text-muted-foreground">Coordinator · Always on</span>
+                </span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -73,7 +99,9 @@ export function AppSidebar() {
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Topics</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[11px] font-medium tracking-wider text-muted-foreground/80 uppercase">
+            Worker Bots
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {topics.isPending
@@ -94,7 +122,7 @@ export function AppSidebar() {
               ) : null}
               {topics.isSuccess && active.length === 0 ? (
                 <li className="px-2 py-1 text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
-                  No topics yet. Ask for something that needs a computer and the assistant opens one.
+                  No worker bots yet. Hand off a computer task and Primary Bot spins one up.
                 </li>
               ) : null}
               {active.map((topic) => (
@@ -187,11 +215,17 @@ function TopicRow({
             onClick={onNavigate}
           >
             <Link to="/topics/$id" params={{ id: topic.id }}>
-              <StatusDot tone={tone} className="mt-1.5" />
+              <div className="relative mt-0.5 shrink-0">
+                <BotAvatar seed={topic.id} label={topic.title} />
+                <StatusDot
+                  tone={tone}
+                  className="absolute -right-0.5 -bottom-0.5 size-2 ring-2 ring-sidebar"
+                />
+              </div>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5 group-data-[collapsible=icon]:hidden">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate font-medium">{topic.title}</span>
-                  <span className="shrink-0 text-[11px] text-muted-foreground" title={lastActivity(topic)}>
+                  <span className="shrink-0 font-mono text-[10px] text-muted-foreground" title={lastActivity(topic)}>
                     {relativeTime(lastActivity(topic))}
                   </span>
                 </span>
@@ -202,7 +236,7 @@ function TopicRow({
                       ? "Needs you"
                       : tone === "failed"
                         ? "Last reply failed"
-                        : topic.summary || "No summary yet"}
+                        : topic.summary || "Idle"}
                 </span>
               </span>
             </Link>

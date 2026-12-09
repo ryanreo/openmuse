@@ -69,10 +69,10 @@ export function ConversationFrame({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b bg-background px-2 sm:px-3">
+    <div className="flex h-full min-h-0 flex-col bg-background">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border/70 bg-background/85 px-2.5 backdrop-blur-md sm:px-4">
         <SidebarTrigger aria-label="Toggle sidebar" />
-        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight">{title}</h1>
         {status}
         {actions}
         <HeaderChrome />

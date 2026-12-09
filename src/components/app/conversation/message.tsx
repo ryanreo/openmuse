@@ -8,6 +8,7 @@ import { cn } from "cn";
 import { ArrowRightIcon, CircleAlertIcon, CircleCheckIcon, CircleSlashIcon } from "lucide-react";
 import { Markdown } from "@/components/app/conversation/markdown";
 import { ToolActivity } from "@/components/app/conversation/tool-activity";
+import { BotAvatar } from "@/components/app/grok-mark";
 import { useOwner } from "@/components/app/owner-context";
 import { clock } from "@/lib/client/format";
 import { useTopics } from "@/lib/client/queries";
@@ -24,7 +25,7 @@ export function OwnerMessage({ text, pending, at }: { text: string; pending?: bo
     <div className="flex justify-end">
       <div
         className={cn(
-          "max-w-[85%] rounded-xl rounded-br-sm bg-owner px-3.5 py-2.5 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]",
+          "max-w-[85%] rounded-2xl rounded-br-sm border border-border/60 bg-owner px-4 py-2.5 text-sm whitespace-pre-wrap [overflow-wrap:anywhere]",
           pending && "opacity-70",
         )}
       >
@@ -58,9 +59,12 @@ export function AssistantMessage({
 }) {
   const running = turn?.status === "running";
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-muted-foreground">{who}</span>
-      <div className="min-w-0">
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <BotAvatar seed={who} label={who} primary={who === "OpenMuse"} className="size-5 rounded-md" />
+        <span className="text-xs font-semibold tracking-tight text-foreground/90">{who}</span>
+      </div>
+      <div className="min-w-0 pl-7">
         <ToolActivity calls={tools} running={running} now={now} />
         {text ? (
           <Markdown text={text} live={streaming} className={cn(streaming && "streaming-caret")} />

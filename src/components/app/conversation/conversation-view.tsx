@@ -73,6 +73,11 @@ export function ConversationView({
             now={now}
             empty={empty}
             header={header}
+            onPrompt={
+              composerRef && typeof composerRef === "object" && "current" in composerRef
+                ? (text) => composerRef.current?.insert(text)
+                : undefined
+            }
           />
         )}
       </div>

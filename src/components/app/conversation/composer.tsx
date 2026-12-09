@@ -1,9 +1,17 @@
 // The one place to write: Enter sends, Shift+Enter breaks the line, Stop
 // replaces Send while a reply is in progress, and a disabled composer says
 // why. Cmd/Ctrl+/ focuses it from anywhere.
-import { ArrowUpIcon, SquareIcon } from "lucide-react";
+import { ArrowUpIcon, CpuIcon, PlusIcon, SparklesIcon, SquareIcon } from "lucide-react";
 import { type KeyboardEvent, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -90,14 +98,14 @@ export function Composer({
   }
 
   return (
-    <div className="shrink-0 border-t bg-background">
-      <div className="mx-auto w-full max-w-3xl px-4 py-3 sm:px-6">
+    <div className="shrink-0 bg-gradient-to-t from-background via-background/95 to-transparent pt-2 pb-3 sm:pb-4">
+      <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
         {disabledReason ? (
           <p className="mb-2 text-xs text-muted-foreground" role="status">
             {disabledReason}
           </p>
         ) : null}
-        <div className="flex items-end gap-2 rounded-xl border bg-card p-2 shadow-xs focus-within:ring-2 focus-within:ring-ring/40">
+        <div className="flex flex-col gap-1.5 rounded-2xl border border-border/80 bg-card/90 p-2.5 shadow-[0_8px_30px_rgb(0,0,0,0.22)] backdrop-blur-md transition-colors focus-within:border-ring/50 focus-within:ring-2 focus-within:ring-ring/20">
           <label htmlFor="composer" className="sr-only">
             Message
           </label>
@@ -110,29 +118,96 @@ export function Composer({
             placeholder={placeholder}
             disabled={disabled}
             rows={1}
-            className="max-h-48 min-h-10 flex-1 resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+            className="max-h-48 min-h-10 w-full resize-none border-0 bg-transparent px-1.5 py-1 text-sm shadow-none focus-visible:ring-0 dark:bg-transparent"
           />
-          {running ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void stop()}
-              disabled={stopping}
-              aria-label="Stop the current reply"
-            >
-              <SquareIcon className="size-3.5 fill-current" aria-hidden />
-              {stopping ? "Stopping…" : "Stop"}
-            </Button>
-          ) : (
-            <Button type="button" size="icon" onClick={() => void send()} disabled={!canSend} aria-label="Send">
-              <ArrowUpIcon className="size-4" aria-hidden />
-            </Button>
-          )}
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <div className="flex items-center gap-1.5">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    className="size-7 rounded-full text-muted-foreground hover:text-foreground"
+                    disabled={disabled}
+                    aria-label="Quick prompts"
+                  >
+                    <PlusIcon className="size-4" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-60">
+                  <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                    Quick handoffs
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setText("Start a new topic: ");
+                      area.current?.focus();
+                    }}
+                  >
+                    <SparklesIcon className="size-3.5" aria-hidden />
+                    Spin up a worker bot…
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setText("Research and summarize: ");
+                      area.current?.focus();
+                    }}
+                  >
+                    <SparklesIcon className="size-3.5" aria-hidden />
+                    Research &amp; summarize…
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setText("Run a cloud task to ");
+                      area.current?.focus();
+                    }}
+                  >
+                    <CpuIcon className="size-3.5" aria-hidden />
+                    Run a cloud computer task…
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                <CpuIcon className="size-3 text-brand" aria-hidden />
+                Cloud Computer
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="hidden text-[11px] text-muted-foreground sm:inline-flex sm:items-center sm:gap-1">
+                <Kbd>⌘</Kbd>+<Kbd>/</Kbd>
+              </span>
+              {running ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 rounded-full px-3"
+                  onClick={() => void stop()}
+                  disabled={stopping}
+                  aria-label="Stop the current reply"
+                >
+                  <SquareIcon className="size-3 fill-current" aria-hidden />
+                  {stopping ? "Stopping…" : "Stop"}
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  className="size-8 rounded-full"
+                  onClick={() => void send()}
+                  disabled={!canSend}
+                  aria-label="Send"
+                >
+                  <ArrowUpIcon className="size-4" aria-hidden />
+                </Button>
+              )}
+            </div>
+          </div>
         </div>
-        <p className="mt-1.5 hidden text-[11px] text-muted-foreground sm:block">
-          <Kbd>Enter</Kbd> sends · <Kbd>Shift</Kbd>+<Kbd>Enter</Kbd> new line · <Kbd>⌘</Kbd>+<Kbd>/</Kbd> focus ·{" "}
-          <Kbd>⌘</Kbd>+<Kbd>K</Kbd> jump
+        <p className="mt-1.5 hidden text-center text-[11px] text-muted-foreground/80 sm:block">
+          <Kbd>Enter</Kbd> sends · <Kbd>Shift</Kbd>+<Kbd>Enter</Kbd> new line · <Kbd>⌘</Kbd>+<Kbd>K</Kbd> jump bots
         </p>
       </div>
     </div>

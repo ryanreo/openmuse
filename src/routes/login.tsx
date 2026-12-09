@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { type FormEvent, useState } from "react";
+import { GrokMark } from "@/components/app/grok-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,10 +46,18 @@ function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-svh items-center justify-center p-6">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-5 rounded-xl border bg-card p-6 shadow-sm">
-        <div className="space-y-1">
-          <h1 className="text-lg font-semibold tracking-tight">OpenMuse</h1>
+    <main className="flex min-h-svh items-center justify-center bg-background p-6">
+      <form
+        onSubmit={submit}
+        className="w-full max-w-sm space-y-5 rounded-2xl border border-border/80 bg-card/90 p-6 shadow-[0_12px_40px_rgb(0,0,0,0.3)] backdrop-blur-md"
+      >
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5">
+            <span className="flex size-8 items-center justify-center rounded-xl border border-border/80 bg-foreground text-background">
+              <GrokMark className="size-4" />
+            </span>
+            <h1 className="text-lg font-semibold tracking-tight">OpenMuse</h1>
+          </div>
           <p className="text-sm text-muted-foreground">Sign in with the owner secret from setup.</p>
         </div>
         <div className="space-y-2">
@@ -63,7 +72,7 @@ function LoginPage() {
             required
           />
         </div>
-        <Button type="submit" className="w-full" disabled={busy || !secret}>
+        <Button type="submit" className="w-full rounded-full" disabled={busy || !secret}>
           {busy ? "Signing in…" : "Sign in"}
         </Button>
         {error ? (

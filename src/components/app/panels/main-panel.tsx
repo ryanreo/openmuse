@@ -18,9 +18,9 @@ export function MainPanel({ now }: { now: number }) {
   });
   return (
     <div>
-      <section className="space-y-2 border-b p-4" aria-labelledby="profile-heading">
-        <h2 id="profile-heading" className="text-sm font-semibold">
-          About you
+      <section className="space-y-2.5 border-b border-border/70 p-4" aria-labelledby="profile-heading">
+        <h2 id="profile-heading" className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          Persistent Memory
         </h2>
         {profile.isPending ? (
           <div className="space-y-2">
@@ -43,9 +43,9 @@ export function MainPanel({ now }: { now: number }) {
           </p>
         )}
       </section>
-      <section className="space-y-2 p-4" aria-labelledby="running-heading">
-        <h2 id="running-heading" className="text-sm font-semibold">
-          Running now
+      <section className="space-y-2.5 p-4" aria-labelledby="running-heading">
+        <h2 id="running-heading" className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+          Active Worker Bots
         </h2>
         {topics.isPending ? (
           <Skeleton className="h-8 w-full" />

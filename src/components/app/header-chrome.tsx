@@ -59,10 +59,10 @@ export function HeaderChrome() {
     <div className="flex items-center gap-1">
       <Badge
         variant="outline"
-        className="hidden font-normal text-muted-foreground sm:inline-flex"
+        className="hidden rounded-full border-border/70 bg-card/60 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wide text-muted-foreground uppercase sm:inline-flex"
         title="OpenComputer environment"
       >
-        {owner.environment === "production" ? "Production" : "Development"}
+        {owner.environment === "production" ? "Prod" : "Dev"}
       </Badge>
       <ThemeToggle />
       <DropdownMenu>

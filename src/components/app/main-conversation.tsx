@@ -63,8 +63,8 @@ function MainBody({
 
   return (
     <ConversationFrame
-      title="Main conversation"
-      panelTitle="About you and running work"
+      title="Primary Bot"
+      panelTitle="Studio · Memory & Bots"
       panel={<MainPanel now={now} />}
       actions={
         error ? (
@@ -77,8 +77,8 @@ function MainBody({
       <ConversationView
         conversation={conversation}
         who="OpenMuse"
-        placeholder="Ask, or hand over work…"
-        empty="Ask anything. Work that needs a computer becomes a topic in the sidebar."
+        placeholder="Ask Primary Bot, or hand off a cloud task…"
+        empty="Ask anything. Tasks that need a cloud computer spin up a dedicated Worker Bot in the sidebar."
         disabledReason={disabledReason}
         composerRef={composer}
         header={

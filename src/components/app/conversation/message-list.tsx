@@ -4,10 +4,17 @@
 import type { AgentMessage } from "@opencomputer/react";
 import { useEffect, useRef, useState } from "react";
 import { AssistantMessage, IncomingMessage, OwnerMessage } from "@/components/app/conversation/message";
+import { GrokMark } from "@/components/app/grok-mark";
 import { Button } from "@/components/ui/button";
 import type { Activity } from "@/lib/events/messages";
 
 const PAGE = 40;
+
+const STARTER_PROMPTS = [
+  { label: "Spin up a worker bot", prompt: "Start a new topic: " },
+  { label: "Research & summarize", prompt: "Research and summarize " },
+  { label: "Check what you know", prompt: "What do you currently know about me and my active work?" },
+] as const;
 
 export function MessageList({
   messages,
@@ -17,6 +24,7 @@ export function MessageList({
   now,
   empty,
   header,
+  onPrompt,
 }: {
   messages: AgentMessage[];
   activity: Activity;
@@ -25,6 +33,7 @@ export function MessageList({
   now: number;
   empty: string;
   header?: React.ReactNode;
+  onPrompt?: (text: string) => void;
 }) {
   const [limit, setLimit] = useState(PAGE);
   const scroller = useRef<HTMLDivElement>(null);
@@ -83,7 +92,27 @@ export function MessageList({
           </div>
         ) : null}
         {messages.length === 0 && !pending && runningTurns.length === 0 ? (
-          <p className="py-16 text-center text-sm text-muted-foreground">{empty}</p>
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-border/70 bg-card shadow-sm">
+              <GrokMark className="size-6 text-foreground" />
+            </div>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">What should we work on?</h2>
+            <p className="mt-1.5 max-w-md text-sm text-muted-foreground">{empty}</p>
+            {onPrompt ? (
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                {STARTER_PROMPTS.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => onPrompt(item.prompt)}
+                    className="rounded-full border border-border/70 bg-card/80 px-3.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:bg-accent hover:text-foreground"
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         ) : null}
         {shown.map((message) =>
           message.role === "assistant" ? (
