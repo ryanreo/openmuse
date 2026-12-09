@@ -208,7 +208,7 @@ export function Composer({
                       className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
                     >
                       <CpuIcon className="size-3 text-brand" aria-hidden />
-                      <span className="max-w-40 truncate">{activeModel?.label ?? "DeepSeek Chat"}</span>
+                      <span className="max-w-40 truncate">{activeModel?.label ?? "DeepSeek-V4-Pro"}</span>
                       <ChevronDownIcon className="size-3 opacity-60" aria-hidden />
                     </button>
                   </DropdownMenuTrigger>

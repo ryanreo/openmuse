@@ -14,8 +14,8 @@ export interface ModelOption {
 }
 
 export const LOCAL_MODELS: readonly ModelOption[] = [
-  { id: "deepseek-chat", label: "DeepSeek Chat (V3)", provider: "deepseek", contextLength: 64_000 },
-  { id: "deepseek-reasoner", label: "DeepSeek Reasoner (R1)", provider: "deepseek", contextLength: 64_000 },
+  { id: "deepseek-v4-pro", label: "DeepSeek-V4-Pro", provider: "deepseek", contextLength: 1_048_576 },
+  { id: "deepseek-flash", label: "DeepSeek-V4.1-Flash", provider: "deepseek", contextLength: 1_048_576 },
   { id: "openrouter/free", label: "OpenRouter Free Router", provider: "openrouter", free: true, contextLength: 200_000 },
   {
     id: "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -59,7 +59,7 @@ function modelFile(): string {
 }
 
 export function defaultModelId(): string {
-  return env().deepseekApiKey ? "deepseek-chat" : "openrouter/free";
+  return env().deepseekApiKey ? "deepseek-v4-pro" : "openrouter/free";
 }
 
 export function findModel(id: string): ModelOption | undefined {
