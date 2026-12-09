@@ -11,6 +11,12 @@ import {
   localReadSession,
   localUpdateTurn,
 } from "@/lib/local-llm/store";
+import {
+  runAgentReachDoctor,
+  runAgentReachRead,
+  runGitHubSearch,
+  runScraplingFetch,
+} from "@/lib/local-llm/web-tools";
 import type { OcTurn } from "@/lib/oc/client";
 import { startTopic } from "@/lib/topics/service";
 
@@ -26,6 +32,69 @@ interface ChatMessage {
     function: { name: string; arguments: string };
   }>;
 }
+
+const WEB_TOOLS = [
+  {
+    type: "function",
+    function: {
+      name: "scrapling_fetch",
+      description:
+        "Scrape and extract clean AI-targeted Markdown from any web URL using Scrapling (supports standard 'get' and stealth browser 'fetch', plus optional CSS selector).",
+      parameters: {
+        type: "object",
+        properties: {
+          url: { type: "string", description: "Full http:// or https:// URL to scrape." },
+          mode: {
+            type: "string",
+            enum: ["get", "fetch"],
+            description: "'get' for fast HTTP with browser impersonation, 'fetch' for StealthyFetcher on JS/protected sites.",
+          },
+          cssSelector: { type: "string", description: "Optional CSS selector to extract specific elements." },
+        },
+        required: ["url"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "agent_reach_read",
+      description:
+        "Read any web page, article, or RSS feed via Agent Reach (Jina Reader with automatic Scrapling fallback).",
+      parameters: {
+        type: "object",
+        properties: {
+          url: { type: "string", description: "Full http:// or https:// URL to read." },
+        },
+        required: ["url"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "agent_reach_github",
+      description: "Search GitHub repositories or code via Agent Reach (gh CLI).",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "Search query." },
+          kind: { type: "string", enum: ["repos", "code"], description: "Search repositories or code." },
+          limit: { type: "number", description: "Max results (1-20, default 10)." },
+        },
+        required: ["query"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "agent_reach_doctor",
+      description: "Check which of Agent Reach's 16 platform channels are currently configured and available.",
+      parameters: { type: "object", properties: {} },
+    },
+  },
+] as const;
 
 const COORDINATOR_TOOLS = [
   {
@@ -59,6 +128,7 @@ const COORDINATOR_TOOLS = [
       },
     },
   },
+  ...WEB_TOOLS,
 ] as const;
 
 const WORKER_TOOLS = [
@@ -77,6 +147,7 @@ const WORKER_TOOLS = [
       },
     },
   },
+  ...WEB_TOOLS,
 ] as const;
 
 function buildHistory(events: Awaited<ReturnType<typeof localReadSession>> extends infer S
@@ -105,6 +176,7 @@ async function buildSystemPrompt(sessionId: string, agentId: string): Promise<st
     const notes = topicId ? await localMemoryGet("topics", topicId) : null;
     return [
       `You are a Worker Bot for OpenMuse (running on ${model.label}). Work thoroughly on the assigned task.`,
+      `You have live internet tools powered by Scrapling (scrapling_fetch) and Agent Reach (agent_reach_read, agent_reach_github, agent_reach_doctor). Use them whenever the task needs live web pages, scraping, or GitHub search.`,
       `Use save_notes to record key findings, decisions, and a concise summary.`,
       `Start your final response with one line: "Topic: ${notes?.title ?? "Task"}" followed by the complete result.`,
       `## Owner profile\n${profile?.text || "(empty)"}`,
@@ -119,6 +191,7 @@ async function buildSystemPrompt(sessionId: string, agentId: string): Promise<st
 
   return [
     `You are OpenMuse (Primary Bot), the owner's personal assistant running on ${model.label}.`,
+    `You have live internet tools powered by Scrapling (scrapling_fetch) and Agent Reach (agent_reach_read, agent_reach_github, agent_reach_doctor).`,
     `Answer directly when a concise reply settles it. When a request benefits from dedicated research, planning, or a separate Worker Bot thread, call start_topic with a clear title and task, then acknowledge the handoff briefly.`,
     `Save explicit lasting owner preferences using save_profile.`,
     `## Owner profile\n${profile?.text || "(empty)"}`,
@@ -351,6 +424,22 @@ async function runTurnAsync(
               task: args.task ?? "",
             });
             output = JSON.stringify(started);
+          } else if (tc.name === "scrapling_fetch") {
+            output = await runScraplingFetch({
+              url: args.url ?? "",
+              mode: args.mode === "fetch" ? "fetch" : "get",
+              cssSelector: args.cssSelector,
+            });
+          } else if (tc.name === "agent_reach_read") {
+            output = await runAgentReachRead(args.url ?? "");
+          } else if (tc.name === "agent_reach_github") {
+            output = await runGitHubSearch({
+              query: args.query ?? "",
+              kind: args.kind === "code" ? "code" : "repos",
+              limit: typeof args.limit === "number" ? args.limit : undefined,
+            });
+          } else if (tc.name === "agent_reach_doctor") {
+            output = await runAgentReachDoctor();
           } else {
             output = `Unknown tool: ${tc.name}`;
           }
