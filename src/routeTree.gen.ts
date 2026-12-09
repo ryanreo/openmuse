@@ -13,6 +13,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiModelsRouteImport } from './routes/api/models'
 import { Route as ApiProfileRouteImport } from './routes/api/profile'
 import { Route as AppTopicsIdRouteImport } from './routes/_app.topics.$id'
 import { Route as ApiAgentStartTopicRouteImport } from './routes/api/agent/start-topic'
@@ -47,6 +48,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const ApiHealthRoute = ApiHealthRouteImport.update({
   id: '/api/health',
   path: '/api/health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiModelsRoute = ApiModelsRouteImport.update({
+  id: '/api/models',
+  path: '/api/models',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiProfileRoute = ApiProfileRouteImport.update({
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/models': typeof ApiModelsRoute
   '/api/profile': typeof ApiProfileRoute
   '/topics/$id': typeof AppTopicsIdRoute
   '/api/agent/start-topic': typeof ApiAgentStartTopicRoute
@@ -155,6 +162,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/models': typeof ApiModelsRoute
   '/api/profile': typeof ApiProfileRoute
   '/': typeof AppIndexRoute
   '/topics/$id': typeof AppTopicsIdRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/models': typeof ApiModelsRoute
   '/api/profile': typeof ApiProfileRoute
   '/_app/': typeof AppIndexRoute
   '/_app/topics/$id': typeof AppTopicsIdRoute
@@ -202,6 +211,7 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/api/health'
+    | '/api/models'
     | '/api/profile'
     | '/topics/$id'
     | '/api/agent/start-topic'
@@ -222,6 +232,7 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/api/health'
+    | '/api/models'
     | '/api/profile'
     | '/'
     | '/topics/$id'
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/api/health'
+    | '/api/models'
     | '/api/profile'
     | '/_app/'
     | '/_app/topics/$id'
@@ -267,6 +279,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiModelsRoute: typeof ApiModelsRoute
   ApiProfileRoute: typeof ApiProfileRoute
   ApiAgentStartTopicRoute: typeof ApiAgentStartTopicRoute
   ApiAuthLoginRoute: typeof ApiAuthLoginRoute
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       path: '/api/health'
       fullPath: '/api/health'
       preLoaderRoute: typeof ApiHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/models': {
+      id: '/api/models'
+      path: '/api/models'
+      fullPath: '/api/models'
+      preLoaderRoute: typeof ApiModelsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/profile': {
@@ -445,6 +465,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiModelsRoute: ApiModelsRoute,
   ApiProfileRoute: ApiProfileRoute,
   ApiAgentStartTopicRoute: ApiAgentStartTopicRoute,
   ApiAuthLoginRoute: ApiAuthLoginRoute,

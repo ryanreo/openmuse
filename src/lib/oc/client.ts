@@ -9,6 +9,8 @@ import type {
   TurnOutcomeDelivery,
 } from "@opencomputer/sdk";
 import { env } from "@/lib/env";
+import { localInterruptTurn, localQueueTurn } from "@/lib/local-llm/runner";
+import { localCreateSession, localReadSession, localWriteSession } from "@/lib/local-llm/store";
 
 export interface OcEvent {
   readonly id?: string;
@@ -109,6 +111,14 @@ export const oc = {
   // key with the same agent, deployment, environment and bindings returns
   // the existing session (200), anything else under it is a 409.
   async createSession(agent: string, idempotencyKey: string, memory: MemoryBindings) {
+    if (env().localLlm) {
+      const created = await localCreateSession(`${agent}@${env().environment}`);
+      return {
+        session: { id: created.id, executionMode: "workerd" as const, status: "idle" },
+        deployment: { id: "local-dev" },
+        created: true,
+      };
+    }
     const result = await requestWithStatus<{
       session: { id: string; executionMode?: "microvm" | "workerd"; status: string };
       deployment?: { id: string };
@@ -124,24 +134,38 @@ export const oc = {
     });
     return { ...result.body, created: result.status === 201 };
   },
-  session(id: string) {
+  async session(id: string) {
+    if (env().localLlm) {
+      const stored = await localReadSession(id);
+      if (!stored) throw new OcError(404, "not_found", "Session not found");
+      return stored.session;
+    }
     return request<OcSession>(`/sessions/${encodeURIComponent(id)}`);
   },
   async sessions() {
     return (await request<{ sessions: OcSession[] }>("/sessions")).sessions;
   },
   async events(id: string, after: number, signal?: AbortSignal) {
+    if (env().localLlm) {
+      const stored = await localReadSession(id);
+      return stored ? stored.events.filter((event) => event.seq > after) : [];
+    }
     return (
       await request<{ events: OcEvent[] }>(`/sessions/${encodeURIComponent(id)}/events?after=${after}`, { signal })
     ).events;
   },
-  turn(id: string, input: string, idempotencyKey: string, mode: "queue" | "steer" | "interrupt" = "queue") {
+  async turn(id: string, input: string, idempotencyKey: string, mode: "queue" | "steer" | "interrupt" = "queue") {
+    if (env().localLlm) {
+      const queued = await localQueueTurn(id, input, idempotencyKey);
+      return { turnId: queued.turnId, status: "running", duplicate: false };
+    }
     return request<{ turnId: string; status: string; duplicate: boolean }>(
       `/sessions/${encodeURIComponent(id)}/turns`,
       { method: "POST", body: JSON.stringify({ input, idempotencyKey, mode }) },
     );
   },
-  interrupt(id: string) {
+  async interrupt(id: string) {
+    if (env().localLlm) return localInterruptTurn(id);
     return request<unknown>(`/sessions/${encodeURIComponent(id)}/interrupt`, { method: "POST" });
   },
   resume(id: string) {
@@ -150,10 +174,28 @@ export const oc = {
   suspend(id: string) {
     return request<unknown>(`/sessions/${encodeURIComponent(id)}/suspend`, { method: "POST" });
   },
-  end(id: string) {
+  async end(id: string) {
+    if (env().localLlm) {
+      const stored = await localReadSession(id);
+      if (stored) {
+        await localWriteSession({ ...stored, session: { ...stored.session, status: "ended" } });
+      }
+      return {};
+    }
     return request<unknown>(`/sessions/${encodeURIComponent(id)}/end`, { method: "POST" });
   },
-  project() {
+  async project() {
+    if (env().localLlm) {
+      return {
+        project: {
+          id: "local",
+          environments: [
+            { name: env().environment, agentId: env().coordinatorAgent, activeDeploymentId: "local-dev" },
+            { name: env().environment, agentId: env().workerAgent, activeDeploymentId: "local-dev" },
+          ],
+        },
+      };
+    }
     return request<{
       project: { id: string; environments: Array<{ name: string; agentId: string; activeDeploymentId?: string }> };
     }>(project());
@@ -169,6 +211,7 @@ export const oc = {
   // Event subscriptions: the recorded outcome of a worker turn delivered to
   // the coordinator session as a turn with `source: "event"` input.
   async createEventSubscription(body: CreateEventSubscriptionBody) {
+    if (env().localLlm) return { id: "local-sub" } as EventSubscription;
     return (
       await request<{ subscription: EventSubscription }>(`${project()}/event-subscriptions`, {
         method: "POST",
@@ -177,6 +220,7 @@ export const oc = {
     ).subscription;
   },
   async eventSubscription(id: string): Promise<EventSubscription | null> {
+    if (env().localLlm) return null;
     try {
       return (
         await request<{ subscription: EventSubscription }>(`${project()}/event-subscriptions/${encodeURIComponent(id)}`)
@@ -187,6 +231,7 @@ export const oc = {
     }
   },
   async deleteEventSubscription(id: string): Promise<void> {
+    if (env().localLlm) return;
     try {
       await request<unknown>(`${project()}/event-subscriptions/${encodeURIComponent(id)}`, { method: "DELETE" });
     } catch (error) {

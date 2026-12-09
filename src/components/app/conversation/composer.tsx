@@ -1,8 +1,11 @@
 // The one place to write: Enter sends, Shift+Enter breaks the line, Stop
 // replaces Send while a reply is in progress, and a disabled composer says
 // why. Cmd/Ctrl+/ focuses it from anywhere.
-import { ArrowUpIcon, CpuIcon, PlusIcon, SparklesIcon, SquareIcon } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowUpIcon, CheckIcon, ChevronDownIcon, CpuIcon, PlusIcon, SparklesIcon, SquareIcon } from "lucide-react";
 import { type KeyboardEvent, type Ref, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { toast } from "sonner";
+import { useOwner } from "@/components/app/owner-context";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,6 +17,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Kbd } from "@/components/ui/kbd";
 import { Textarea } from "@/components/ui/textarea";
+import { api } from "@/lib/client/api";
+
+interface ModelsResponse {
+  localLlm: boolean;
+  activeId: string;
+  hasDeepseek?: boolean;
+  hasOpenrouter?: boolean;
+  models: Array<{ id: string; label: string; provider: string; free?: boolean }>;
+}
 
 export interface ComposerHandle {
   focus(): void;
@@ -35,6 +47,25 @@ export function Composer({
   placeholder: string;
   ref?: Ref<ComposerHandle>;
 }) {
+  const { csrf } = useOwner();
+  const queryClient = useQueryClient();
+  const modelsQuery = useQuery({
+    queryKey: ["models"],
+    queryFn: () => api<ModelsResponse>(csrf, "/api/models"),
+    staleTime: 60_000,
+  });
+  const activeModel = modelsQuery.data?.models.find((m) => m.id === modelsQuery.data?.activeId);
+
+  async function selectModel(id: string) {
+    try {
+      await api(csrf, "/api/models", { method: "POST", body: JSON.stringify({ id }) });
+      await queryClient.invalidateQueries({ queryKey: ["models"] });
+      toast.success(`Switched model to ${id}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not switch model");
+    }
+  }
+
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [stopping, setStopping] = useState(false);
@@ -169,10 +200,54 @@ export function Composer({
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
-                <CpuIcon className="size-3 text-brand" aria-hidden />
-                Cloud Computer
-              </span>
+              {modelsQuery.data?.localLlm ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+                    >
+                      <CpuIcon className="size-3 text-brand" aria-hidden />
+                      <span className="max-w-40 truncate">{activeModel?.label ?? "DeepSeek Chat"}</span>
+                      <ChevronDownIcon className="size-3 opacity-60" aria-hidden />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-72">
+                    <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                      DeepSeek
+                    </DropdownMenuLabel>
+                    {modelsQuery.data.models
+                      .filter((m) => m.provider === "deepseek")
+                      .map((m) => (
+                        <DropdownMenuItem key={m.id} onSelect={() => void selectModel(m.id)}>
+                          <span className="flex-1 truncate">{m.label}</span>
+                          {m.id === modelsQuery.data?.activeId ? <CheckIcon className="size-3.5 text-brand" /> : null}
+                        </DropdownMenuItem>
+                      ))}
+                    <DropdownMenuSeparator />
+                    <DropdownMenuLabel className="text-[11px] font-medium text-muted-foreground">
+                      OpenRouter (Free Models)
+                      {!modelsQuery.data.hasOpenrouter ? " · needs OPENROUTER_API_KEY" : ""}
+                    </DropdownMenuLabel>
+                    {modelsQuery.data.models
+                      .filter((m) => m.provider === "openrouter")
+                      .map((m) => (
+                        <DropdownMenuItem key={m.id} onSelect={() => void selectModel(m.id)}>
+                          <span className="flex-1 truncate">{m.label}</span>
+                          <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] text-emerald-400">
+                            FREE
+                          </span>
+                          {m.id === modelsQuery.data?.activeId ? <CheckIcon className="size-3.5 text-brand" /> : null}
+                        </DropdownMenuItem>
+                      ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  <CpuIcon className="size-3 text-brand" aria-hidden />
+                  Cloud Computer
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-2">
               <span className="hidden text-[11px] text-muted-foreground sm:inline-flex sm:items-center sm:gap-1">

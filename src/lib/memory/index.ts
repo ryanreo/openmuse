@@ -9,6 +9,13 @@
 import type { MemoryDocument, MemoryDocumentMeta, MemoryDocumentPage } from "@opencomputer/sdk";
 import { utf8ByteLength } from "@/lib/crypto";
 import { env } from "@/lib/env";
+import {
+  localMemoryCreate,
+  localMemoryFreeze,
+  localMemoryGet,
+  localMemoryList,
+  localMemorySave,
+} from "@/lib/local-llm/store";
 
 /** The two resources both agents declare (scripts/templates/memory.ts). */
 export type Resource = "profile" | "topics";
@@ -142,6 +149,7 @@ async function tooLarge(
 export const memory = {
   /** Every document's metadata, newest update first, following the pages. */
   async list(resource: Resource): Promise<DocumentMeta[]> {
+    if (env().localLlm) return (await localMemoryList(resource, 100)).documents;
     const documents: DocumentMeta[] = [];
     let cursor: string | null = null;
     do {
@@ -157,6 +165,7 @@ export const memory = {
   /** The document, or null when it does not exist or was deleted. */
   async get(resource: Resource, id: string): Promise<Document | null> {
     if (!documentIdValid(id)) return null;
+    if (env().localLlm) return localMemoryGet(resource, id);
     const result = await call(url(resource, id));
     if (result.status === 404) return null;
     if (result.status !== 200) throw unexpected("read", result);
@@ -170,6 +179,7 @@ export const memory = {
     body: { title: string; text?: string; summary?: string },
   ): Promise<CreateResult> {
     if (!documentIdValid(id)) throw new MemoryError(400, "invalid_request", "invalid document id");
+    if (env().localLlm) return localMemoryCreate(resource, id, body);
     const result = await call(url(resource, id), {
       method: "PUT",
       headers: { "if-none-match": "*" },
@@ -190,6 +200,7 @@ export const memory = {
     body: { text: string; summary?: string },
     expectedRevision: string,
   ): Promise<SaveResult> {
+    if (env().localLlm) return localMemorySave(resource, id, body, expectedRevision, { kind: "owner" });
     const result = await call(url(resource, id), {
       method: "PUT",
       headers: { "if-match": quoted(expectedRevision) },
@@ -212,6 +223,12 @@ export const memory = {
     patch: { title?: string; agentWrites?: "enabled" | "disabled" },
     expectedRevision: string,
   ): Promise<SaveResult> {
+    if (env().localLlm) {
+      if (patch.agentWrites !== undefined) {
+        return localMemoryFreeze(resource, id, patch.agentWrites === "disabled", expectedRevision);
+      }
+      return localMemorySave(resource, id, { text: (await localMemoryGet(resource, id))?.text ?? "", title: patch.title }, expectedRevision);
+    }
     const result = await call(url(resource, id), {
       method: "PATCH",
       headers: { "if-match": quoted(expectedRevision) },

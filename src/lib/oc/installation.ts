@@ -18,6 +18,7 @@ export function installationOrigin(request: Request): string {
 
 /** Registers the installation secret for `origin`; never throws. Sign-in succeeds either way; the result is logged. */
 export async function registerInstallation(origin: string): Promise<"registered" | "skipped" | "failed"> {
+  if (env().localLlm) return "skipped";
   if (!origin.startsWith("https://")) {
     console.warn(
       JSON.stringify({

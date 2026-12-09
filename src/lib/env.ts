@@ -18,6 +18,9 @@ export interface Env {
   readonly stateStore: "fs" | "kv" | "memory";
   readonly stateDir: string;
   readonly secureCookies: boolean;
+  readonly localLlm: boolean;
+  readonly deepseekApiKey?: string;
+  readonly openrouterApiKey?: string;
 }
 
 let cached: Env | undefined;
@@ -52,10 +55,14 @@ export function env(): Env {
   }
   const appOrigin = read("OPENMUSE_APP_ORIGIN");
   const coordinatorAgent = read("OPENMUSE_COORDINATOR_AGENT") ?? "openmuse-dev";
+  const deepseekApiKey = read("DEEPSEEK_API_KEY");
+  const openrouterApiKey = read("OPENROUTER_API_KEY");
+  const opencomputerApiKey = read("OPENCOMPUTER_API_KEY");
+  const localLlm = !opencomputerApiKey && Boolean(deepseekApiKey || openrouterApiKey);
   cached = {
     apiUrl,
-    apiKey: required("OPENCOMPUTER_API_KEY"),
-    projectId: required("OPENCOMPUTER_PROJECT_ID"),
+    apiKey: localLlm ? "local" : required("OPENCOMPUTER_API_KEY"),
+    projectId: localLlm ? (read("OPENCOMPUTER_PROJECT_ID") ?? "local") : required("OPENCOMPUTER_PROJECT_ID"),
     environment,
     coordinatorAgent,
     workerAgent: read("OPENMUSE_WORKER_AGENT") ?? `${coordinatorAgent}--topic-worker`,
@@ -68,6 +75,9 @@ export function env(): Env {
     stateDir: read("OPENMUSE_STATE_DIR") ?? ".openmuse",
     // Cookies are Secure unless the app is explicitly run over plain http on localhost.
     secureCookies: read("OPENMUSE_ALLOW_INSECURE_COOKIES") !== "1",
+    localLlm,
+    ...(deepseekApiKey ? { deepseekApiKey } : {}),
+    ...(openrouterApiKey ? { openrouterApiKey } : {}),
   };
   return cached;
 }
